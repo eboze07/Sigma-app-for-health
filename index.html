@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galaxy Watch Health Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700;900&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue-deep: #0a1628;
+    --blue-mid: #0d2447;
+    --blue-light: #1a3a6b;
+    --blue-bright: #1e6ec8;
+    --blue-sky: #4da6ff;
+    --orange: #ff6b1a;
+    --orange-light: #ff9454;
+    --orange-glow: rgba(255,107,26,0.15);
+    --white: #ffffff;
+    --white-dim: rgba(255,255,255,0.85);
+    --white-muted: rgba(255,255,255,0.45);
+    --white-faint: rgba(255,255,255,0.08);
+    --border: rgba(77,166,255,0.2);
+    --card-bg: rgba(13,36,71,0.7);
+    --card-border: rgba(77,166,255,0.15);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Barlow', sans-serif;
+    background: var(--blue-deep);
+    color: var(--white);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 0%, rgba(30,110,200,0.18) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 100%, rgba(255,107,26,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse 40% 60% at 50% 50%, rgba(13,36,71,0.9) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,22,40,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    height: 64px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: 1.3rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .logo-ring {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: 3px solid var(--orange);
+    box-shadow: 0 0 10px var(--orange), inset 0 0 6px rgba(255,107,26,0.3);
+  }
+  .logo span { color: var(--orange); }
+  .topbar-tabs {
+    display: flex;
+    gap: 0.25rem;
+    margin-left: auto;
+  }
+  .tab-btn {
+    background: none;
+    border: 1px solid transparent;
+    color: var(--white-muted);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.45rem 1.1rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab-btn:hover { color: var(--white); border-color: var(--border); }
+  .tab-btn.active {
+    background: var(--blue-bright);
+    color: var(--white);
+    border-color: var(--blue-bright);
+    box-shadow: 0 0 12px rgba(30,110,200,0.4);
+  }
+  .tab-btn[data-role="coach"].active { background: #1e6ec8; border-color: #1e6ec8; }
+  .tab-btn[data-role="trainer"].active { background: #e05a00; border-color: #e05a00; box-shadow: 0 0 12px rgba(224,90,0,0.4); }
+  .tab-btn[data-role="doctor"].active { background: #0d7a5c; border-color: #0d7a5c; box-shadow: 0 0 12px rgba(13,122,92,0.4); }
+  .tab-btn[data-role="athlete"].active { background: #7c3aed; border-color: #7c3aed; box-shadow: 0 0 12px rgba(124,58,237,0.4); }
+
+  .upload-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.9rem 2rem;
+    background: var(--white-faint);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    z-index: 1;
+  }
+  .upload-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--white-muted);
+  }
+  .file-input-wrap {
+    position: relative;
+  }
+  .file-input-wrap input[type="file"] {
+    position: absolute; opacity: 0; width: 100%; height: 100%; cursor: pointer;
+  }
+  .file-btn {
+    background: var(--white-faint);
+    border: 1px solid var(--border);
+    color: var(--white-dim);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.4rem 1rem;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .file-btn:hover { border-color: var(--blue-sky); color: var(--white); }
+  .athlete-name-input {
+    background: var(--white-faint);
+    border: 1px solid var(--border);
+    color: var(--white);
+    font-family: 'Barlow', sans-serif;
+    font-size: 0.85rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: 3px;
+    outline: none;
+    width: 180px;
+  }
+  .athlete-name-input:focus { border-color: var(--blue-sky); }
+  .load-demo-btn {
+    margin-left: auto;
+    background: linear-gradient(135deg, var(--orange), #cc4400);
+    border: none;
+    color: white;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.4rem 1.2rem;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .load-demo-btn:hover { opacity: 0.85; }
+
+  /* VIEWS */
+  .view { display: none; position: relative; z-index: 1; }
+  .view.active { display: block; }
+  .view-header {
+    padding: 2rem 2rem 1rem;
+    display: flex;
+    align-items: flex-end;
+    gap: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.5rem;
+  }
+  .view-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 2.8rem;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+  .view-title .role-label { color: var(--orange); }
+  .view-subtitle {
+    font-size: 0.85rem;
+    color: var(--white-muted);
+    margin-bottom: 0.3rem;
+    letter-spacing: 0.05em;
+  }
+  .athlete-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: var(--white-faint);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 0.3rem 0.9rem;
+    font-size: 0.8rem;
+    color: var(--blue-sky);
+    font-family: 'Barlow Condensed', sans-serif;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-left: auto;
+  }
+  .athlete-dot { width:7px; height:7px; border-radius:50%; background: var(--orange); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .grid {
+    display: grid;
+    padding: 0 2rem 2rem;
+    gap: 1rem;
+  }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .grid-mixed { grid-template-columns: 2fr 1fr 1fr; }
+  .grid-mixed2 { grid-template-columns: 1fr 1fr 2fr; }
+  .span-2 { grid-column: span 2; }
+
+  /* CARD */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 1.2rem 1.4rem;
+    backdrop-filter: blur(8px);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .card:hover { transform: translateY(-2px); border-color: rgba(77,166,255,0.35); }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--blue-bright), transparent);
+  }
+  .card.accent-orange::before { background: linear-gradient(90deg, var(--orange), transparent); }
+  .card.accent-green::before { background: linear-gradient(90deg, #00c97a, transparent); }
+  .card.accent-purple::before { background: linear-gradient(90deg, #9b5de5, transparent); }
+  .card.accent-red::before { background: linear-gradient(90deg, #ff4b4b, transparent); }
+  .card.alert { border-color: rgba(255,75,75,0.4); background: rgba(80,10,10,0.5); }
+  .card.alert::before { background: linear-gradient(90deg, #ff4b4b, transparent); }
+
+  .card-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--white-muted);
+    margin-bottom: 0.6rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .card-label-icon { font-size: 0.8rem; }
+  .card-value {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 2.6rem;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--white);
+  }
+  .card-value.sm { font-size: 1.8rem; }
+  .card-value.xs { font-size: 1.3rem; }
+  .card-unit {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--white-muted);
+    margin-left: 0.3rem;
+  }
+  .card-sub {
+    font-size: 0.78rem;
+    color: var(--white-muted);
+    margin-top: 0.3rem;
+  }
+  .card-trend {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.15rem 0.4rem;
+    border-radius: 3px;
+    margin-top: 0.4rem;
+  }
+  .trend-up { background: rgba(0,201,122,0.15); color: #00c97a; }
+  .trend-down { background: rgba(255,75,75,0.15); color: #ff4b4b; }
+  .trend-neutral { background: rgba(255,255,255,0.08); color: var(--white-muted); }
+
+  /* MINI CHART */
+  .mini-chart { margin-top: 0.8rem; height: 40px; position: relative; }
+  .mini-chart svg { width: 100%; height: 100%; }
+
+  /* BADGE */
+  .badge {
+    display: inline-block;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.55rem;
+    border-radius: 3px;
+    margin-left: 0.4rem;
+  }
+  .badge-blue { background: rgba(30,110,200,0.25); color: var(--blue-sky); border: 1px solid rgba(30,110,200,0.3); }
+  .badge-orange { background: rgba(255,107,26,0.2); color: var(--orange-light); border: 1px solid rgba(255,107,26,0.3); }
+  .badge-green { background: rgba(0,201,122,0.15); color: #00c97a; border: 1px solid rgba(0,201,122,0.25); }
+  .badge-red { background: rgba(255,75,75,0.15); color: #ff7070; border: 1px solid rgba(255,75,75,0.25); }
+  .badge-purple { background: rgba(155,93,229,0.15); color: #c08bff; border: 1px solid rgba(155,93,229,0.25); }
+
+  /* RING */
+  .ring-wrap { display: flex; align-items: center; gap: 1rem; }
+  .ring-svg { flex-shrink: 0; }
+  .ring-info { flex: 1; }
+  .ring-pct {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 2rem;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  /* SLEEP STAGES */
+  .sleep-bar {
+    display: flex;
+    height: 14px;
+    border-radius: 7px;
+    overflow: hidden;
+    margin: 0.7rem 0 0.4rem;
+    gap: 2px;
+  }
+  .sleep-seg { height: 100%; border-radius: 2px; }
+  .sleep-legend {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.72rem;
+    color: var(--white-muted);
+  }
+  .sleep-legend span { display: flex; align-items: center; gap: 0.3rem; }
+  .sleep-dot { width: 7px; height: 7px; border-radius: 2px; }
+
+  /* HR LINE */
+  .hr-grid { display: flex; gap: 0.5rem; align-items: flex-end; margin-top: 0.8rem; }
+  .hr-bar {
+    flex: 1;
+    border-radius: 2px 2px 0 0;
+    transition: height 0.5s ease;
+    min-height: 4px;
+  }
+
+  /* SECTION DIVIDER */
+  .section-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--blue-sky);
+    padding: 0.3rem 2rem 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    position: relative;
+    z-index: 1;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* SCORE METER */
+  .score-meter { position: relative; margin-top: 0.6rem; }
+  .score-track {
+    height: 8px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .score-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1s ease;
+  }
+  .score-fill-blue { background: linear-gradient(90deg, var(--blue-bright), var(--blue-sky)); }
+  .score-fill-orange { background: linear-gradient(90deg, var(--orange), #ffaa00); }
+  .score-fill-green { background: linear-gradient(90deg, #00b368, #00e887); }
+  .score-fill-purple { background: linear-gradient(90deg, #7c3aed, #c084fc); }
+  .score-fill-red { background: linear-gradient(90deg, #c0392b, #ff6b6b); }
+
+  /* ALERT BOX */
+  .alert-banner {
+    margin: 0 2rem 1rem;
+    padding: 0.7rem 1.2rem;
+    background: rgba(255,75,75,0.12);
+    border: 1px solid rgba(255,75,75,0.35);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-size: 0.82rem;
+    color: #ffaaaa;
+    position: relative;
+    z-index: 1;
+  }
+  .alert-icon { font-size: 1rem; }
+
+  /* TABLE */
+  .data-table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+  .data-table th {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--white-muted);
+    text-align: left;
+    padding: 0.3rem 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    font-size: 0.82rem;
+    padding: 0.45rem 0.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: var(--white-dim);
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table .val { font-weight: 600; color: var(--white); font-family: 'Barlow Condensed', sans-serif; font-size: 0.95rem; }
+
+  /* PRIVACY NOTICE */
+  .privacy-strip {
+    margin: 0 2rem 1rem;
+    padding: 0.6rem 1.2rem;
+    background: rgba(30,110,200,0.08);
+    border: 1px solid rgba(30,110,200,0.2);
+    border-radius: 5px;
+    font-size: 0.75rem;
+    color: var(--white-muted);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .grid-4, .grid-3, .grid-mixed, .grid-mixed2 { grid-template-columns: repeat(2, 1fr); }
+    .span-2 { grid-column: span 1; }
+  }
+  @media (max-width: 600px) {
+    .grid-4, .grid-3, .grid-2, .grid-mixed, .grid-mixed2 { grid-template-columns: 1fr; }
+    .topbar-tabs { gap: 0.1rem; }
+    .tab-btn { font-size: 0.72rem; padding: 0.35rem 0.6rem; }
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .view.active .card {
+    animation: fadeSlideIn 0.35s ease both;
+  }
+  .view.active .card:nth-child(2) { animation-delay: 0.05s; }
+  .view.active .card:nth-child(3) { animation-delay: 0.1s; }
+  .view.active .card:nth-child(4) { animation-delay: 0.15s; }
+  .view.active .card:nth-child(5) { animation-delay: 0.2s; }
+  .view.active .card:nth-child(6) { animation-delay: 0.25s; }
+
+  /* ECG */
+  .ecg-line {
+    margin-top: 0.6rem;
+    height: 50px;
+    position: relative;
+  }
+  .ecg-line svg { width: 100%; height: 100%; }
+
+  /* MENSTRUAL */
+  .cycle-ring-wrap { display: flex; justify-content: center; margin-top: 0.5rem; }
+
+  /* TIMESTAMP */
+  .timestamp {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.7rem;
+    color: var(--white-muted);
+    letter-spacing: 0.06em;
+    margin-top: auto;
+  }
+
+  /* HEADER ACCENT LINE */
+  .view-header-inner { flex: 1; }
+
+  /* ROLE COLORS */
+  .coach-accent { color: var(--blue-sky); }
+  .trainer-accent { color: var(--orange-light); }
+  .doctor-accent { color: #5cf0b2; }
+  .athlete-accent { color: #c084fc; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-ring"></div>
+    Galaxy <span>Watch</span> Analytics
+  </div>
+  <div class="topbar-tabs">
+    <button class="tab-btn active" data-role="coach" onclick="switchView('coach')">🏆 Coach</button>
+    <button class="tab-btn" data-role="trainer" onclick="switchView('trainer')">💪 Trainer</button>
+    <button class="tab-btn" data-role="doctor" onclick="switchView('doctor')">⚕️ Doctor</button>
+    <button class="tab-btn" data-role="athlete" onclick="switchView('athlete')">🏃 Athlete</button>
+  </div>
+</div>
+
+<!-- UPLOAD BAR -->
+<div class="upload-bar">
+  <span class="upload-label">📂 CSV Files:</span>
+  <div class="file-input-wrap">
+    <div class="file-btn">Upload CSV</div>
+    <input type="file" accept=".csv" multiple id="csvInput" onchange="loadCSV(this)">
+  </div>
+  <input type="text" class="athlete-name-input" id="athleteName" placeholder="Athlete name..." value="Alex Johnson">
+  <button class="load-demo-btn" onclick="loadDemo()">⚡ Load Demo Data</button>
+  <span id="fileStatus" style="font-size:0.75rem;color:var(--white-muted);margin-left:0.5rem;"></span>
+</div>
+
+<!-- ===================== COACH VIEW ===================== -->
+<div id="view-coach" class="view active">
+  <div class="view-header">
+    <div class="view-header-inner">
+      <div class="view-subtitle">Performance Overview · Today</div>
+      <div class="view-title"><span class="role-label">Coach</span> Dashboard</div>
+    </div>
+    <div id="coach-athlete-tag" class="athlete-tag"><div class="athlete-dot"></div><span id="coach-name">Alex Johnson</span></div>
+  </div>
+
+  <div class="section-title">Performance KPIs</div>
+  <div class="grid grid-4">
+    <div class="card accent-orange">
+      <div class="card-label"><span class="card-label-icon">👟</span> Steps Today</div>
+      <div class="card-value" id="c-steps">11,482</div>
+      <div class="card-sub">Goal: 12,000</div>
+      <div class="score-meter" style="margin-top:0.6rem">
+        <div class="score-track"><div class="score-fill score-fill-orange" id="c-steps-bar" style="width:96%"></div></div>
+      </div>
+      <div class="card-trend trend-up">▲ +8% vs yesterday</div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">🔥</span> Calories Burned</div>
+      <div class="card-value" id="c-cals">2,847<span class="card-unit">kcal</span></div>
+      <div class="card-sub">Active: 580 kcal</div>
+      <div class="card-trend trend-up">▲ +5%</div>
+    </div>
+    <div class="card accent-blue">
+      <div class="card-label"><span class="card-label-icon">⚡</span> Active Minutes</div>
+      <div class="card-value" id="c-active">94<span class="card-unit">min</span></div>
+      <div class="card-sub">Moderate + Vigorous</div>
+      <div class="card-trend trend-up">▲ +14 min</div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">⚡</span> Energy Score</div>
+      <div class="card-value" id="c-energy">78<span class="card-unit">/100</span></div>
+      <div class="score-meter" style="margin-top:0.6rem">
+        <div class="score-track"><div class="score-fill score-fill-blue" style="width:78%"></div></div>
+      </div>
+      <div class="card-trend trend-neutral">● Average</div>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:0.5rem">Heart Rate & Effort</div>
+  <div class="grid grid-mixed">
+    <div class="card span-2">
+      <div class="card-label"><span class="card-label-icon">❤️</span> Heart Rate — Today</div>
+      <div style="display:flex;gap:2rem;align-items:flex-start">
+        <div>
+          <div class="card-value" id="c-hr">142<span class="card-unit">bpm</span></div>
+          <div class="card-sub">Peak during training</div>
+        </div>
+        <div style="font-size:0.8rem;color:var(--white-muted);display:flex;flex-direction:column;gap:0.3rem;margin-top:0.2rem">
+          <span>Resting: <b style="color:var(--white)">58 bpm</b></span>
+          <span>Avg: <b style="color:var(--white)">97 bpm</b></span>
+          <span>Max: <b style="color:var(--white)">168 bpm</b></span>
+        </div>
+      </div>
+      <div class="hr-grid" id="c-hr-chart" style="height:60px;margin-top:0.8rem"></div>
+    </div>
+    <div class="card accent-green">
+      <div class="card-label"><span class="card-label-icon">🩸</span> Blood Oxygen</div>
+      <div class="card-value sm" id="c-spo2">98<span class="card-unit">%</span></div>
+      <div class="card-sub">Resting SpO₂ <span class="badge badge-green">Normal</span></div>
+      <div style="margin-top:0.8rem">
+        <div class="score-track"><div class="score-fill score-fill-green" style="width:98%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:0.5rem">Recovery & Readiness</div>
+  <div class="grid grid-4">
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">😟</span> Stress Level</div>
+      <div class="card-value sm" id="c-stress">42<span class="card-unit">/100</span></div>
+      <div class="score-meter"><div class="score-track"><div class="score-fill score-fill-orange" style="width:42%"></div></div></div>
+      <div class="card-trend trend-neutral">● Moderate</div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">💤</span> Sleep Quality</div>
+      <div class="card-value sm" id="c-sleep">7h 22m</div>
+      <div class="card-sub">Efficiency 85%</div>
+      <div class="card-trend trend-up">▲ Good</div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">⚠️</span> Fall Detection</div>
+      <div class="card-value xs" id="c-fall" style="color:#00c97a">No Events</div>
+      <div class="card-sub">Last 7 days: clear</div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">🌿</span> Antioxidant Index</div>
+      <div class="card-value xs" id="c-anti">3.2<span class="card-unit">µmol/L</span></div>
+      <div class="card-sub">Carotenoids: Good</div>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:0.5rem">Weekly Trend</div>
+  <div class="grid grid-2" style="padding-bottom:2rem">
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">📊</span> Steps — 7 Day</div>
+      <table class="data-table">
+        <thead><tr><th>Day</th><th>Steps</th><th>Active Min</th><th>Calories</th></tr></thead>
+        <tbody id="c-weekly"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">📋</span> Training Notes</div>
+      <div style="font-size:0.82rem;color:var(--white-muted);line-height:1.6;margin-top:0.3rem" id="c-notes">
+        Loading notes...
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== TRAINER VIEW ===================== -->
+<div id="view-trainer" class="view">
+  <div class="view-header">
+    <div class="view-header-inner">
+      <div class="view-subtitle">Fitness & Body Composition · Today</div>
+      <div class="view-title"><span style="color:var(--orange)">Trainer</span> Dashboard</div>
+    </div>
+    <div class="athlete-tag"><div class="athlete-dot"></div><span id="trainer-name">Alex Johnson</span></div>
+  </div>
+
+  <div class="section-title">Body Composition</div>
+  <div class="grid grid-4">
+    <div class="card accent-orange">
+      <div class="card-label"><span class="card-label-icon">⚖️</span> Body Fat %</div>
+      <div class="card-value" id="t-fat">18.4<span class="card-unit">%</span></div>
+      <div class="score-meter"><div class="score-track"><div class="score-fill score-fill-orange" style="width:18.4%"></div></div></div>
+      <div class="card-trend trend-down">▼ -0.6% this month</div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">💪</span> Muscle Mass</div>
+      <div class="card-value" id="t-muscle">67.2<span class="card-unit">kg</span></div>
+      <div class="card-trend trend-up">▲ +0.4kg</div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">💧</span> Body Water</div>
+      <div class="card-value" id="t-water">62.1<span class="card-unit">%</span></div>
+      <div class="card-trend trend-neutral">● Optimal</div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">🦴</span> BMI</div>
+      <div class="card-value" id="t-bmi">22.4</div>
+      <div class="card-sub">Normal range <span class="badge badge-green">Good</span></div>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:0.5rem">Activity & Effort</div>
+  <div class="grid grid-mixed">
+    <div class="card accent-blue span-2">
+      <div class="card-label"><span class="card-label-icon">💓</span> HR Zones Today</div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.8rem;align-items:flex-end;height:70px" id="t-zones">
+        <!-- rendered by JS -->
+      </div>
+      <div style="display:flex;gap:1.5rem;font-size:0.72rem;color:var(--white-muted);margin-top:0.5rem">
+        <span style="color:#5ce0e0">Z1 Rest</span>
+        <span style="color:#4da6ff">Z2 Fat Burn</span>
+        <span style="color:#ff9454">Z3 Cardio</span>
+        <span style="color:#ff6b1a">Z4 Hard</span>
+        <span style="color:#ff3333">Z5 Max</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">🔥</span> Calories</div>
+      <div class="card-value sm" id="t-cals">2,847<span class="card-unit">kcal</span></div>
+      <div class="card-sub">Active: 580</div>
+      <div class="score-meter"><div class="score-track"><div class="score-fill score-fill-orange" style="width:71%"></div></div></div>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:0.5rem">Recovery Metrics</div>
+  <div class="grid grid-4">
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">👟</span> Steps</div>
+      <div class="card-value sm" id="t-steps">11,482</div>
+      <div class="card-sub">+8% vs yesterday</div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">⚡</span> Active Min</div>
+      <div class="card-value sm" id="t-active">94<span class="card-unit">min</span></div>
+      <div class="card-sub">Goal: 90 min ✓</div>
+    </div>
+    <div class="card accent-purple">
+      <div class="card-label"><span class="card-label-icon">😟</span> Stress</div>
+      <div class="card-value sm" id="t-stress">42<span class="card-unit">/100</span></div>
+      <div class="score-meter"><div class="score-track"><div class="score-fill score-fill-orange" style="width:42%"></div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">⚡</span> Energy Score</div>
+      <div class="card-value sm" id="t-energy">78<span class="card-unit">/100</span></div>
+      <div class="score-meter"><div class="score-track"><div class="score-fill score-fill-blue" style="width:78%"></div></div></div>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:0.5rem">Sleep & Readiness</div>
+  <div class="grid grid-2" style="padding-bottom:2rem">
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">💤</span> Sleep Stages</div>
+      <div class="card-value xs" id="t-sleep">7h 22m total</div>
+      <div class="sleep-bar">
+        <div class="sleep-seg" style="width:20%;background:#4da6ff;"></div>
+        <div class="sleep-seg" style="width:50%;background:#9b5de5;"></div>
+        <div class="sleep-seg" style="width:25%;background:#1e6ec8;"></div>
+        <div class="sleep-seg" style="width:5%;background:#ff6b1a;"></div>
+      </div>
+      <div class="sleep-legend">
+        <span><div class="sleep-dot" style="background:#4da6ff"></div> Deep 20%</span>
+        <span><div class="sleep-dot" style="background:#9b5de5"></div> REM 50%</span>
+        <span><div class="sleep-dot" style="background:#1e6ec8"></div> Light 25%</span>
+        <span><div class="sleep-dot" style="background:#ff6b1a"></div> Awake 5%</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">📋</span> Workout Recommendations</div>
+      <div style="font-size:0.82rem;line-height:1.65;color:var(--white-muted);margin-top:0.3rem">
+        <div style="margin-bottom:0.5rem"><span style="color:var(--orange-light);font-weight:600">Today:</span> Moderate intensity allowed. Energy score 78/100 supports cardio or strength work.</div>
+        <div style="margin-bottom:0.5rem"><span style="color:var(--blue-sky);font-weight:600">Focus:</span> Core stability — body fat trending down, muscle mass stable.</div>
+        <div><span style="color:#5cf0b2;font-weight:600">Rest:</span> Stress at 42/100. Consider active recovery tomorrow.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== DOCTOR VIEW ===================== -->
+<div id="view-doctor" class="view">
+  <div class="view-header">
+    <div class="view-header-inner">
+      <div class="view-subtitle">Clinical Overview · Patient Record</div>
+      <div class="view-title"><span style="color:#5cf0b2">Doctor</span> Dashboard</div>
+    </div>
+    <div class="athlete-tag"><div class="athlete-dot"></div><span id="doctor-name">Alex Johnson</span></div>
+  </div>
+
+  <div class="privacy-strip">🔒 Protected health information — access restricted to authorized clinical personnel only</div>
+
+  <div class="alert-banner">
+    <span class="alert-icon">⚠️</span>
+    <span>Blood pressure reading 138/88 mmHg on 3 occasions this week — borderline elevated. Monitor closely.</span>
+  </div>
+
+  <div class="section-title">Cardiovascular</div>
+  <div class="grid grid-4">
+    <div class="card accent-red">
+      <div class="card-label"><span class="card-label-icon">❤️</span> Resting HR</div>
+      <div class="card-value" id="d-rhr">58<span class="card-unit">bpm</span></div>
+      <div class="card-sub">7-day avg: 61 bpm</div>
+      <div class="card-trend trend-green trend-up">▲ Athlete range</div>
+    </div>
+    <div class="card alert">
+      <div class="card-label"><span class="card-label-icon">🩸</span> Blood Pressure</div>
+      <div class="card-value sm" id="d-bp">138/88<span class="card-unit">mmHg</span></div>
+      <div class="card-sub">Latest reading <span class="badge badge-orange">Elevated</span></div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">🫁</span> Blood Oxygen SpO₂</div>
+      <div class="card-value" id="d-spo2">98<span class="card-unit">%</span></div>
+      <div class="card-sub">Min: 95% <span class="badge badge-green">Normal</span></div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">📈</span> ECG Rhythm</div>
+      <div class="card-value xs" id="d-ecg" style="color:#5cf0b2;margin-bottom:0.4rem">Sinus Normal</div>
+      <div class="ecg-line">
+        <svg viewBox="0 0 200 50" preserveAspectRatio="none">
+          <polyline points="0,25 20,25 30,5 40,45 50,25 70,25 80,5 90,45 100,25 120,25 130,5 140,45 150,25 200,25"
+            fill="none" stroke="#00e887" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:0.5rem">Respiratory & Sleep Health</div>
+  <div class="grid grid-mixed2">
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">😴</span> Sleep Apnea</div>
+      <div class="card-value xs" id="d-apnea" style="color:#ffaa44">Mild AHI: 8.2</div>
+      <div class="card-sub">Events/hr <span class="badge badge-orange">Mild</span></div>
+      <div style="font-size:0.75rem;color:var(--white-muted);margin-top:0.5rem">Threshold: &gt;15 = moderate. Recommend follow-up PSG if increases.</div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">💤</span> Sleep Architecture</div>
+      <div class="card-value xs" id="d-sleep">7h 22m</div>
+      <div class="sleep-bar" style="margin-top:0.6rem">
+        <div class="sleep-seg" style="width:20%;background:#4da6ff;"></div>
+        <div class="sleep-seg" style="width:50%;background:#9b5de5;"></div>
+        <div class="sleep-seg" style="width:25%;background:#1e6ec8;"></div>
+        <div class="sleep-seg" style="width:5%;background:#ff6b1a;"></div>
+      </div>
+      <div class="sleep-legend">
+        <span><div class="sleep-dot" style="background:#4da6ff"></div> Deep</span>
+        <span><div class="sleep-dot" style="background:#9b5de5"></div> REM</span>
+        <span><div class="sleep-dot" style="background:#1e6ec8"></div> Light</span>
+      </div>
+    </div>
+    <div class="card span-2">
+      <div class="card-label"><span class="card-label-icon">📉</span> Blood Pressure — 7 Day Log</div>
+      <table class="data-table">
+        <thead><tr><th>Date</th><th>Systolic</th><th>Diastolic</th><th>Status</th></tr></thead>
+        <tbody id="d-bp-log"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:0.5rem">Hormonal & Physiological</div>
+  <div class="grid grid-4">
+    <div class="card accent-purple">
+      <div class="card-label"><span class="card-label-icon">🌸</span> Menstrual Cycle</div>
+      <div class="card-value xs" id="d-cycle">Day 14 of 28</div>
+      <div class="card-sub">Estimated ovulation window</div>
+      <div style="margin-top:0.6rem;height:8px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden">
+        <div style="width:50%;height:100%;background:linear-gradient(90deg,#9b5de5,#f06292);border-radius:4px"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">😟</span> Stress Biomarker</div>
+      <div class="card-value sm" id="d-stress">42<span class="card-unit">/100</span></div>
+      <div class="card-sub">HRV-derived <span class="badge badge-blue">Moderate</span></div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">🌿</span> Antioxidant (Carotenoids)</div>
+      <div class="card-value sm" id="d-anti">3.2<span class="card-unit">µmol/L</span></div>
+      <div class="card-sub"><span class="badge badge-green">Normal</span></div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">⚠️</span> Fall Detection</div>
+      <div class="card-value xs" style="color:#00c97a">No Events</div>
+      <div class="card-sub">Last 30 days: 0 incidents</div>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:0.5rem">Clinical Summary</div>
+  <div class="grid grid-2" style="padding-bottom:2rem">
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">📋</span> Findings</div>
+      <div style="font-size:0.82rem;line-height:1.7;color:var(--white-muted)">
+        <div style="margin-bottom:0.4rem"><span style="color:#ff7070;font-weight:600">⚠ BP:</span> Borderline elevated across 3 readings this week. Recommend lifestyle review + sodium intake.</div>
+        <div style="margin-bottom:0.4rem"><span style="color:#ffaa44;font-weight:600">△ Apnea:</span> Mild AHI 8.2 — below intervention threshold. Monitor 30-day trend.</div>
+        <div style="margin-bottom:0.4rem"><span style="color:#5cf0b2;font-weight:600">✓ ECG:</span> Normal sinus rhythm. No arrhythmias detected.</div>
+        <div style="margin-bottom:0.4rem"><span style="color:#5cf0b2;font-weight:600">✓ SpO₂:</span> Within normal limits. No concerning nocturnal desaturation.</div>
+        <div><span style="color:#4da6ff;font-weight:600">ℹ Cycle:</span> Day 14 — ovulation. Increased injury risk per literature. Inform trainer.</div>
+      </div>
+    </div>
+    <div class="card accent-blue">
+      <div class="card-label"><span class="card-label-icon">📅</span> Recommended Actions</div>
+      <div style="font-size:0.82rem;line-height:1.7;color:var(--white-muted)">
+        <div>1. Repeat BP monitoring daily for 2 weeks</div>
+        <div>2. Consult cardiologist if BP exceeds 140/90</div>
+        <div>3. Schedule polysomnography if AHI &gt; 10</div>
+        <div>4. Continue ECG surveillance weekly</div>
+        <div>5. Discuss cycle-adjusted training with trainer</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== ATHLETE VIEW ===================== -->
+<div id="view-athlete" class="view">
+  <div class="view-header">
+    <div class="view-header-inner">
+      <div class="view-subtitle">Your Health Summary · Today</div>
+      <div class="view-title"><span style="color:#c084fc">Athlete</span> Dashboard</div>
+    </div>
+    <div class="athlete-tag"><div class="athlete-dot"></div><span id="athlete-name-tag">Alex Johnson</span></div>
+  </div>
+
+  <div class="section-title">How Am I Doing?</div>
+  <div class="grid grid-4">
+    <div class="card accent-purple">
+      <div class="card-label"><span class="card-label-icon">⚡</span> Energy Score</div>
+      <div class="card-value" id="a-energy">78<span class="card-unit">/100</span></div>
+      <div class="score-meter"><div class="score-track"><div class="score-fill score-fill-purple" style="width:78%"></div></div></div>
+      <div class="card-trend trend-neutral">● Feeling Good</div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">👟</span> Steps</div>
+      <div class="card-value" id="a-steps">11,482</div>
+      <div class="card-sub">96% of daily goal</div>
+      <div class="score-meter"><div class="score-track"><div class="score-fill score-fill-blue" style="width:96%"></div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">🔥</span> Calories</div>
+      <div class="card-value" id="a-cals">2,847<span class="card-unit">kcal</span></div>
+      <div class="card-trend trend-up">▲ Active day!</div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">⚡</span> Active Minutes</div>
+      <div class="card-value" id="a-active">94<span class="card-unit">min</span></div>
+      <div class="card-sub">Goal achieved ✓</div>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:0.5rem">Body & Heart</div>
+  <div class="grid grid-4">
+    <div class="card accent-red">
+      <div class="card-label"><span class="card-label-icon">❤️</span> Heart Rate</div>
+      <div class="card-value sm" id="a-hr">58<span class="card-unit">bpm</span></div>
+      <div class="card-sub">Resting (now)</div>
+      <div class="card-trend trend-up">▲ Healthy</div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">🫁</span> Blood Oxygen</div>
+      <div class="card-value sm" id="a-spo2">98<span class="card-unit">%</span></div>
+      <div class="card-sub"><span class="badge badge-green">Normal</span></div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">😟</span> Stress</div>
+      <div class="card-value sm" id="a-stress">42<span class="card-unit">/100</span></div>
+      <div class="score-meter"><div class="score-track"><div class="score-fill score-fill-orange" style="width:42%"></div></div></div>
+      <div class="card-sub">Moderate — take breaks</div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">🩸</span> Blood Pressure</div>
+      <div class="card-value xs" id="a-bp">138/88<span class="card-unit">mmHg</span></div>
+      <div class="card-sub"><span class="badge badge-orange">Check with doctor</span></div>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:0.5rem">Sleep & Wellness</div>
+  <div class="grid grid-mixed">
+    <div class="card span-2 accent-purple">
+      <div class="card-label"><span class="card-label-icon">💤</span> Last Night's Sleep</div>
+      <div class="card-value" id="a-sleep">7h 22m</div>
+      <div class="sleep-bar" style="margin-top:0.8rem;">
+        <div class="sleep-seg" style="width:20%;background:#4da6ff;"></div>
+        <div class="sleep-seg" style="width:50%;background:#9b5de5;"></div>
+        <div class="sleep-seg" style="width:25%;background:#1e6ec8;"></div>
+        <div class="sleep-seg" style="width:5%;background:#ff6b1a;"></div>
+      </div>
+      <div class="sleep-legend">
+        <span><div class="sleep-dot" style="background:#4da6ff"></div> Deep 20%</span>
+        <span><div class="sleep-dot" style="background:#9b5de5"></div> REM 50%</span>
+        <span><div class="sleep-dot" style="background:#1e6ec8"></div> Light 25%</span>
+        <span><div class="sleep-dot" style="background:#ff6b1a"></div> Awake 5%</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">🌿</span> Antioxidant</div>
+      <div class="card-value xs" id="a-anti">3.2<span class="card-unit">µmol/L</span></div>
+      <div class="card-sub">Carotenoids <span class="badge badge-green">Good</span></div>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:0.5rem">Cycle & Extras</div>
+  <div class="grid grid-4" style="padding-bottom:2rem">
+    <div class="card accent-purple">
+      <div class="card-label"><span class="card-label-icon">🌸</span> Menstrual Cycle</div>
+      <div class="card-value xs" id="a-cycle">Day 14</div>
+      <div class="card-sub">Ovulation phase</div>
+      <div style="margin-top:0.6rem;height:8px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden">
+        <div style="width:50%;height:100%;background:linear-gradient(90deg,#9b5de5,#f06292);border-radius:4px"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">📈</span> ECG</div>
+      <div class="card-value xs" style="color:#5cf0b2">Normal</div>
+      <div class="ecg-line">
+        <svg viewBox="0 0 200 50" preserveAspectRatio="none">
+          <polyline points="0,25 20,25 30,5 40,45 50,25 70,25 80,5 90,45 100,25 120,25 130,5 140,45 150,25 200,25"
+            fill="none" stroke="#00e887" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">😴</span> Sleep Apnea</div>
+      <div class="card-value xs" style="color:#ffaa44">Mild</div>
+      <div class="card-sub">AHI: 8.2 <span class="badge badge-orange">Low risk</span></div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span class="card-label-icon">⚠️</span> Fall Detection</div>
+      <div class="card-value xs" style="color:#00c97a">All Clear</div>
+      <div class="card-sub">No falls detected</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+let data = {
+  athleteName: 'Alex Johnson',
+  steps: 11482,
+  calories: 2847,
+  activeMinutes: 94,
+  heartRate: { resting: 58, avg: 97, peak: 142, max: 168 },
+  spo2: 98,
+  ecg: 'Sinus Normal',
+  bloodPressure: '138/88',
+  stressLevel: 42,
+  energyScore: 78,
+  antioxidant: 3.2,
+  sleepTotal: '7h 22m',
+  sleepApnea: 8.2,
+  menstrualDay: 14,
+  menstrualCycle: 28,
+  bodyComposition: { fatPct: 18.4, muscleMass: 67.2, waterPct: 62.1, bmi: 22.4 },
+  fallDetection: false,
+  weekly: [
+    { day: 'Mon', steps: 9820, active: 76, cals: 2610 },
+    { day: 'Tue', steps: 11200, active: 89, cals: 2780 },
+    { day: 'Wed', steps: 8400, active: 55, cals: 2450 },
+    { day: 'Thu', steps: 12800, active: 102, cals: 3010 },
+    { day: 'Fri', steps: 10500, active: 88, cals: 2700 },
+    { day: 'Sat', steps: 6300, active: 40, cals: 2200 },
+    { day: 'Sun', steps: 11482, active: 94, cals: 2847 },
+  ],
+  bpLog: [
+    { date: 'Mon', sys: 132, dia: 84 },
+    { date: 'Tue', sys: 128, dia: 82 },
+    { date: 'Wed', sys: 138, dia: 88 },
+    { date: 'Thu', sys: 140, dia: 90 },
+    { date: 'Fri', sys: 136, dia: 86 },
+    { date: 'Sat', sys: 130, dia: 83 },
+    { date: 'Sun', sys: 138, dia: 88 },
+  ],
+  hrZones: [12, 28, 35, 18, 7], // percentages per zone
+};
+
+// ===== SWITCH VIEW =====
+function switchView(role) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + role).classList.add('active');
+  document.querySelector('[data-role="' + role + '"]').classList.add('active');
+  renderAll();
+}
+
+// ===== LOAD DEMO =====
+function loadDemo() {
+  document.getElementById('fileStatus').textContent = '✓ Demo data loaded';
+  renderAll();
+}
+
+// ===== LOAD CSV =====
+function loadCSV(input) {
+  if (!input.files.length) return;
+  const statusEl = document.getElementById('fileStatus');
+  statusEl.textContent = `📂 ${input.files.length} file(s) loaded — parsing...`;
+
+  let filesRead = 0;
+  Array.from(input.files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      parseCSV(file.name, e.target.result);
+      filesRead++;
+      if (filesRead === input.files.length) {
+        statusEl.textContent = `✓ ${input.files.length} CSV file(s) loaded`;
+        renderAll();
+      }
+    };
+    reader.readAsText(file);
+  });
+}
+
+function parseCSV(filename, text) {
+  const rows = text.trim().split('\n').map(r => r.split(',').map(c => c.trim().replace(/^"|"$/g, '')));
+  if (rows.length < 2) return;
+  const headers = rows[0].map(h => h.toLowerCase().replace(/\s+/g,'_'));
+
+  rows.slice(1).forEach(row => {
+    const obj = {};
+    headers.forEach((h, i) => { if (row[i] !== undefined) obj[h] = row[i]; });
+
+    // Map common Samsung Health CSV column names to our data
+    const fn = filename.toLowerCase();
+    if (fn.includes('pedometer') || fn.includes('step')) {
+      if (obj.count || obj.step_count) data.steps = parseInt(obj.count || obj.step_count) || data.steps;
+      if (obj.calorie) data.calories = parseFloat(obj.calorie) || data.calories;
+    }
+    if (fn.includes('heart_rate') || fn.includes('heartrate')) {
+      if (obj.heart_rate || obj.bpm) data.heartRate.resting = parseInt(obj.heart_rate || obj.bpm) || data.heartRate.resting;
+    }
+    if (fn.includes('sleep')) {
+      const dur = parseInt(obj.sleep_duration || obj.duration_in_min);
+      if (dur) { const h = Math.floor(dur/60); const m = dur%60; data.sleepTotal = `${h}h ${m}m`; }
+    }
+    if (fn.includes('stress')) {
+      if (obj.stress_score || obj.score) data.stressLevel = parseInt(obj.stress_score || obj.score) || data.stressLevel;
+    }
+    if (fn.includes('spo2') || fn.includes('oxygen')) {
+      if (obj.spo2 || obj.value) data.spo2 = parseFloat(obj.spo2 || obj.value) || data.spo2;
+    }
+    if (fn.includes('blood_pressure') || fn.includes('bp')) {
+      if (obj.systolic && obj.diastolic) data.bloodPressure = `${obj.systolic}/${obj.diastolic}`;
+    }
+    if (fn.includes('body_composition') || fn.includes('composition')) {
+      if (obj.body_fat) data.bodyComposition.fatPct = parseFloat(obj.body_fat) || data.bodyComposition.fatPct;
+      if (obj.skeletal_muscle) data.bodyComposition.muscleMass = parseFloat(obj.skeletal_muscle) || data.bodyComposition.muscleMass;
+      if (obj.body_water) data.bodyComposition.waterPct = parseFloat(obj.body_water) || data.bodyComposition.waterPct;
+      if (obj.bmi) data.bodyComposition.bmi = parseFloat(obj.bmi) || data.bodyComposition.bmi;
+    }
+    if (fn.includes('energy')) {
+      if (obj.energy_score || obj.score) data.energyScore = parseInt(obj.energy_score || obj.score) || data.energyScore;
+    }
+    if (fn.includes('menstrual') || fn.includes('period')) {
+      if (obj.current_cycle_day) data.menstrualDay = parseInt(obj.current_cycle_day) || data.menstrualDay;
+    }
+  });
+
+  // athlete name from input
+  const nameInput = document.getElementById('athleteName').value;
+  if (nameInput) data.athleteName = nameInput;
+}
+
+// ===== RENDER =====
+function renderAll() {
+  const name = document.getElementById('athleteName').value || data.athleteName;
+  ['coach-name','trainer-name','doctor-name','athlete-name-tag'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = name;
+  });
+
+  renderCoach();
+  renderTrainer();
+  renderDoctor();
+  renderAthlete();
+}
+
+function fmt(n) { return n.toLocaleString(); }
+
+function renderCoach() {
+  set('c-steps', fmt(data.steps));
+  set('c-cals', fmt(data.calories) + '<span class="card-unit">kcal</span>');
+  set('c-active', data.activeMinutes + '<span class="card-unit">min</span>');
+  set('c-energy', data.energyScore + '<span class="card-unit">/100</span>');
+  set('c-hr', data.heartRate.peak + '<span class="card-unit">bpm</span>');
+  set('c-spo2', data.spo2 + '<span class="card-unit">%</span>');
+  set('c-stress', data.stressLevel + '<span class="card-unit">/100</span>');
+  set('c-sleep', data.sleepTotal);
+  set('c-fall', data.fallDetection ? '<span style="color:#ff4b4b">Detected</span>' : 'No Events');
+  set('c-anti', data.antioxidant + '<span class="card-unit">µmol/L</span>');
+  set('c-steps-bar', null, 'width', Math.min(100, Math.round(data.steps/120)) + '%');
+
+  // HR chart
+  const hrChart = document.getElementById('c-hr-chart');
+  if (hrChart) {
+    const zoneColors = ['#5ce0e0','#4da6ff','#ff9454','#ff6b1a','#ff3333'];
+    hrChart.innerHTML = data.hrZones.map((z, i) =>
+      `<div class="hr-bar" style="background:${zoneColors[i]};height:${z*0.6}px;opacity:0.85"></div>`
+    ).join('');
+  }
+
+  // Weekly table
+  const wb = document.getElementById('c-weekly');
+  if (wb) {
+    wb.innerHTML = data.weekly.map(d =>
+      `<tr><td>${d.day}</td><td class="val">${fmt(d.steps)}</td><td class="val">${d.active}</td><td class="val">${fmt(d.cals)}</td></tr>`
+    ).join('');
+  }
+
+  set('c-notes', `
+    <b style="color:var(--blue-sky)">${name}</b> shows strong consistency this week.<br>
+    Peak HR ${data.heartRate.max} bpm on high-intensity days. Resting HR ${data.heartRate.resting} bpm indicates good cardiovascular fitness.<br>
+    Stress level ${data.stressLevel}/100 — moderate. Recommend mental reset protocols before next competition.
+  `);
+}
+
+function renderTrainer() {
+  set('t-fat', data.bodyComposition.fatPct + '<span class="card-unit">%</span>');
+  set('t-muscle', data.bodyComposition.muscleMass + '<span class="card-unit">kg</span>');
+  set('t-water', data.bodyComposition.waterPct + '<span class="card-unit">%</span>');
+  set('t-bmi', data.bodyComposition.bmi);
+  set('t-cals', fmt(data.calories) + '<span class="card-unit">kcal</span>');
+  set('t-steps', fmt(data.steps));
+  set('t-active', data.activeMinutes + '<span class="card-unit">min</span>');
+  set('t-stress', data.stressLevel + '<span class="card-unit">/100</span>');
+  set('t-energy', data.energyScore + '<span class="card-unit">/100</span>');
+  set('t-sleep', data.sleepTotal + ' total');
+
+  const zones = document.getElementById('t-zones');
+  if (zones) {
+    const maxH = 60;
+    const zoneColors = ['#5ce0e0','#4da6ff','#ff9454','#ff6b1a','#ff3333'];
+    const maxZ = Math.max(...data.hrZones);
+    zones.innerHTML = data.hrZones.map((z, i) =>
+      `<div style="flex:1;background:${zoneColors[i]};height:${Math.round((z/maxZ)*maxH)}px;border-radius:4px 4px 0 0;opacity:0.85;display:flex;align-items:flex-start;justify-content:center;padding-top:4px;font-family:'Barlow Condensed',sans-serif;font-size:0.7rem;color:rgba(255,255,255,0.8)">${z}%</div>`
+    ).join('');
+  }
+}
+
+function renderDoctor() {
+  set('d-rhr', data.heartRate.resting + '<span class="card-unit">bpm</span>');
+  set('d-bp', data.bloodPressure + '<span class="card-unit">mmHg</span>');
+  set('d-spo2', data.spo2 + '<span class="card-unit">%</span>');
+  set('d-ecg', data.ecg);
+  set('d-apnea', 'Mild AHI: ' + data.sleepApnea);
+  set('d-sleep', data.sleepTotal);
+  set('d-cycle', `Day ${data.menstrualDay} of ${data.menstrualCycle}`);
+  set('d-stress', data.stressLevel + '<span class="card-unit">/100</span>');
+  set('d-anti', data.antioxidant + '<span class="card-unit">µmol/L</span>');
+
+  const bpLog = document.getElementById('d-bp-log');
+  if (bpLog) {
+    bpLog.innerHTML = data.bpLog.map(r => {
+      const status = r.sys >= 140 || r.dia >= 90 ? '<span class="badge badge-red">Elevated</span>' :
+                     r.sys >= 130 || r.dia >= 85 ? '<span class="badge badge-orange">Borderline</span>' :
+                     '<span class="badge badge-green">Normal</span>';
+      return `<tr><td>${r.date}</td><td class="val">${r.sys}</td><td class="val">${r.dia}</td><td>${status}</td></tr>`;
+    }).join('');
+  }
+}
+
+function renderAthlete() {
+  set('a-energy', data.energyScore + '<span class="card-unit">/100</span>');
+  set('a-steps', fmt(data.steps));
+  set('a-cals', fmt(data.calories) + '<span class="card-unit">kcal</span>');
+  set('a-active', data.activeMinutes + '<span class="card-unit">min</span>');
+  set('a-hr', data.heartRate.resting + '<span class="card-unit">bpm</span>');
+  set('a-spo2', data.spo2 + '<span class="card-unit">%</span>');
+  set('a-stress', data.stressLevel + '<span class="card-unit">/100</span>');
+  set('a-bp', data.bloodPressure + '<span class="card-unit">mmHg</span>');
+  set('a-sleep', data.sleepTotal);
+  set('a-anti', data.antioxidant + '<span class="card-unit">µmol/L</span>');
+  set('a-cycle', `Day ${data.menstrualDay}`);
+}
+
+function set(id, html, prop, val) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (html !== null && html !== undefined && prop === undefined) { el.innerHTML = html; }
+  else if (prop) { el.style[prop] = val; }
+}
+
+// Init
+renderAll();
+</script>
+</body>
+</html>
